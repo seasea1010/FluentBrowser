@@ -38,12 +38,10 @@ namespace
                 // (settings, extensions, ...) must be fully interactive.
                 command_line->AppendSwitch("disable-background-networking");
                 command_line->AppendSwitchWithValue("disable-features",
-                    "Translate,OptimizationHints,MediaRouter,AutofillServerCommunication");
-                // Thorium-style performance tuning (no Thorium CEF build exists).
-                command_line->AppendSwitch("enable-gpu-rasterization");
-                command_line->AppendSwitchWithValue("num-raster-threads", "4");
+                    "Translate,OptimizationHints,MediaRouter,AutofillServerCommunication,"
+                    "OptimizationGuideModelExecution,OnDeviceModel,SegmentationPlatform");
                 command_line->AppendSwitchWithValue("enable-features",
-                    "ParallelDownloading,CanvasOopRasterization,BackForwardCache,ThrottleDisplayNoneAndVisibilityHiddenCrossOriginIframes");
+                    "ParallelDownloading,BackForwardCache");
             }
         }
         IMPLEMENT_REFCOUNTING(SimpleApp);

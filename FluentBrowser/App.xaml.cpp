@@ -37,8 +37,31 @@ namespace winrt::FluentBrowser::implementation
 // same-exe pattern - CEF relaunches this exe with --type=... for its
 // renderer/GPU/utility processes; CefExecuteProcess handles those and
 // returns >= 0, in which case we exit immediately.
+namespace
+{
+    LONG WINAPI CrashFilter(EXCEPTION_POINTERS* ep)
+    {
+        wchar_t path[MAX_PATH]{};
+        DWORD n = GetEnvironmentVariableW(L"LOCALAPPDATA", path, MAX_PATH);
+        if (n > 0 && n < MAX_PATH)
+        {
+            std::wstring file = std::wstring(path) + L"\\FluentBrowser\\crash.log";
+            FILE* f = nullptr;
+            if (_wfopen_s(&f, file.c_str(), L"a") == 0 && f)
+            {
+                fprintf(f, "exception code=0x%08lX address=%p thread=%lu\n",
+                    ep->ExceptionRecord->ExceptionCode,
+                    ep->ExceptionRecord->ExceptionAddress,
+                    GetCurrentThreadId());
+                fclose(f);
+            }
+        }
+        return EXCEPTION_EXECUTE_HANDLER;
+    }
+}
 int __stdcall wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int)
 {
+    SetUnhandledExceptionFilter(CrashFilter);
     int subprocess = FluentBrowserCef::HandleSubprocessIfNeeded(instance);
     if (subprocess >= 0) return subprocess;
     // Single instance: a second process would fight over the same CEF
