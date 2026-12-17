@@ -7,6 +7,13 @@ jobs:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
+      - name: Cache CEF + NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            third_party/cef
+            packages
+          key: cef-131.3.5-nuget-v1
       - name: Setup NuGet
         uses: NuGet/setup-nuget@v2
       - name: Fetch CEF + build wrapper
@@ -19,5 +26,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: FluentBrowser-win-x64
-          path: dist/FluentBrowser-win-x64.zip
+          path: dist/FluentBrowser/**
+          compression-level: 9
           if-no-files-found: error
