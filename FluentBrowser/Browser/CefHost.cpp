@@ -83,7 +83,6 @@ namespace FluentBrowserCef
         auto app = CefRefPtr<SimpleApp>(new SimpleApp());
         CefSettings settings;
         settings.no_sandbox = true;
-        settings.persist_user_preferences = true; // portable/unpackaged dev build: no CEF sandbox helper setup; documented in README
         settings.multi_threaded_message_loop = true; // CEF runs its own UI thread; we marshal back via DispatcherQueue
         settings.external_message_pump = false;
         // CEF 158: chrome_runtime setting removed; Chrome bootstrap is default.
