@@ -49,7 +49,7 @@
                     ToolTipService.ToolTip="お気に入り" Background="Transparent" BorderThickness="0">
                 <FontIcon x:Name="FavIcon" Glyph="&#xE734;" FontSize="16"/>
             </Button>
-            <AppBarButton Grid.Column="6" Icon="Download" Label="ダウンロード" Width="48">
+            <AppBarButton Grid.Column="6" Icon="Download" Label="ダウンロード" Width="80">
                 <AppBarButton.Flyout>
                     <Flyout x:Name="DownloadsFlyout" Opening="Flyout_Opening" Closed="Flyout_Closed"><StackPanel Width="340" Spacing="8">
                         <TextBlock Text="ダウンロード" Style="{StaticResource SubtitleTextBlockStyle}"/>
@@ -65,7 +65,7 @@
                     </StackPanel></Flyout>
                 </AppBarButton.Flyout>
             </AppBarButton>
-            <AppBarButton Grid.Column="8" Icon="List" Label="お気に入り" Width="48">
+            <AppBarButton Grid.Column="8" Icon="List" Label="お気に入り" Width="72">
                 <AppBarButton.Flyout>
                     <Flyout x:Name="BookmarksFlyout" Opening="Flyout_Opening" Closed="Flyout_Closed"><StackPanel Width="340" Spacing="8">
                         <TextBlock Text="お気に入り" Style="{StaticResource SubtitleTextBlockStyle}"/>
