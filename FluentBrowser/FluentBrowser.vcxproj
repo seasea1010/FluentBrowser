@@ -109,7 +109,6 @@
     <Page Include="MainWindow.xaml" />
   </ItemGroup>
   <ItemGroup>
-    <AppxManifest Include="Package.appxmanifest" />
     <None Include="packages.config" />
     <None Include="Cef.props" />
   </ItemGroup>
