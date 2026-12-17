@@ -64,6 +64,8 @@ public:
     void OnLoadingStateChange(CefRefPtr<CefBrowser> browser, bool isLoading, bool canGoBack, bool canGoForward) override;
     void OnLoadError(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, ErrorCode errorCode, const CefString& errorText, const CefString& failedUrl) override;
     // Request
+    bool OnBeforeBrowse(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame,
+        CefRefPtr<CefRequest> request, bool user_gesture, bool is_redirect) override;
     void OnRenderProcessTerminated(CefRefPtr<CefBrowser> browser, TerminationStatus status,
         int error_code, const CefString& error_string) override;
     // Download (CEF 131 signatures: OnBeforeDownload returns bool)

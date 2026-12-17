@@ -166,6 +166,7 @@ namespace winrt::FluentBrowser::implementation
                 else if (a == "closetab") self->Tabs_TabCloseRequested(self->BrowserTabs(), nullptr);
                 else if (a == "focusbar") { self->AddressBox().Focus(FocusState::Keyboard); self->AddressBox().SelectAll(); }
                 else if (a == "find") self->FindMenu_Click(nullptr, nullptr);
+                else if (a == "settings") self->ShowSettingsDialog();
                 else if (a == "reload") { if (auto t = self->CurrentTab(); t && t->Client && t->Client->Browser()) t->Client->Browser()->Reload(); }
                 else if (a == "nexttab" || a == "prevtab")
                 {

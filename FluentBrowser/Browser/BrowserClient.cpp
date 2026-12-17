@@ -195,3 +195,21 @@ void BrowserClient::OnBeforeContextMenu(CefRefPtr<CefBrowser>, CefRefPtr<CefFram
 {
     // Intentionally empty: keep CEF's default context menu.
 }
+
+bool BrowserClient::OnBeforeBrowse(CefRefPtr<CefBrowser>, CefRefPtr<CefFrame> frame,
+    CefRefPtr<CefRequest> request, bool, bool)
+{
+    // chrome://settings renders in CEF but its controls are wired to Chrome
+    // profile services CEF does not provide, so clicks do nothing. Route it
+    // to our own Fluent settings dialog instead.
+    if (frame && frame->IsMain() && request)
+    {
+        std::wstring url = request->GetURL().ToWString();
+        if (url.rfind(L"chrome://settings", 0) == 0)
+        {
+            if (callbacks_.OnShortcut) callbacks_.OnShortcut("settings");
+            return true;
+        }
+    }
+    return false;
+}
