@@ -50,8 +50,19 @@ foreach ($f in @("icudtl.dat","resources.pak","chrome_100_percent.pak","chrome_2
 }
 if (-not (Test-Path (Join-Path $CefRes "locales"))) { throw "CEF locales missing: $CefRes\locales" }
 Copy-Item (Join-Path $CefRes "locales") $Dist -Recurse -Force
+# resources.pri: WinUI needs it next to the exe (missing = startup crash in
+# XamlControlsResources). MSBuild may leave it in obj\ instead of the output
+# folder for unpackaged projects, so search the build tree and copy it in.
+if (-not (Test-Path (Join-Path $Dist "resources.pri"))) {
+    $pri = Get-ChildItem $Root -Recurse -Filter "resources.pri" -ErrorAction SilentlyContinue |
+        Where-Object { $_.FullName -notlike "*\dist\*" } | Select-Object -First 1
+    if ($pri) { Copy-Item $pri.FullName $Dist -Force; Write-Host "Copied resources.pri from $($pri.FullName)" }
+    else { Write-Warning "resources.pri not found anywhere in build tree - WinUI may crash at startup" }
+}
+Write-Host "Portable folder contents (before verify):"
+Get-ChildItem $Dist -Recurse | Select-Object FullName, Length | Format-Table -AutoSize | Out-String | Write-Host
 # Verify the portable folder actually contains everything needed to start.
-foreach ($f in @("FluentBrowser.exe","libcef.dll","chrome_elf.dll","icudtl.dat","resources.pak","chrome_100_percent.pak","chrome_200_percent.pak","snapshot_blob.bin","v8_context_snapshot.bin","Microsoft.UI.Xaml.dll","Microsoft.UI.Xaml.Controls.dll","Microsoft.UI.Xaml.Controls.pri","Microsoft.WindowsAppRuntime.dll","resources.pri","msvcp140.dll","vcruntime140.dll","vcruntime140_1.dll","locales\ja.pak")) {
+foreach ($f in @("FluentBrowser.exe","libcef.dll","chrome_elf.dll","icudtl.dat","resources.pak","chrome_100_percent.pak","chrome_200_percent.pak","snapshot_blob.bin","v8_context_snapshot.bin","Microsoft.UI.Xaml.dll","Microsoft.UI.Xaml.Controls.dll","Microsoft.UI.Xaml.Controls.pri","Microsoft.WindowsAppRuntime.dll","msvcp140.dll","vcruntime140.dll","vcruntime140_1.dll","locales\ja.pak")) {
     if (-not (Test-Path (Join-Path $Dist $f))) { throw "Portable folder is missing $f - refusing to zip a build that cannot start." }
 }
 Write-Host "Portable folder contents:"
