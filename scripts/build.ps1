@@ -38,14 +38,16 @@ foreach ($f in @("msvcp140.dll","vcruntime140.dll","vcruntime140_1.dll")) {
 # failed at startup with no window (found 2026-12-17). Missing = hard error now.
 $CefRel = Join-Path $Cef "Release"
 $CefRes = Join-Path $Cef "Resources"
-foreach ($f in @("libcef.dll","chrome_elf.dll","snapshot_blob.bin","v8_context_snapshot.bin")) {
+foreach ($f in @("libcef.dll","chrome_elf.dll","v8_context_snapshot.bin")) {
     $p = Join-Path $CefRel $f
     if (-not (Test-Path $p)) { throw "Required CEF file missing: $p" }
     Copy-Item $p $Dist -Force
 }
 # Optional CEF runtime files: present in some CEF versions, absent in others
-# (dxil.dll disappeared by CEF 158). Copy when present, never fail.
-foreach ($f in @("d3dcompiler_47.dll","dxcompiler.dll","dxil.dll","libEGL.dll","libGLESv2.dll","vk_swiftshader.dll","vk_swiftshader_icd.json","vulkan-1.dll")) {
+# (dxil.dll and snapshot_blob.bin disappeared by CEF 158; the CEF 158
+# redistribution list requires only libcef.dll, chrome_elf.dll, icudtl.dat
+# and v8_context_snapshot.bin). Copy when present, never fail.
+foreach ($f in @("d3dcompiler_47.dll","dxcompiler.dll","dxil.dll","snapshot_blob.bin","libEGL.dll","libGLESv2.dll","vk_swiftshader.dll","vk_swiftshader_icd.json","vulkan-1.dll")) {
     $p = Join-Path $CefRel $f
     if (Test-Path $p) { Copy-Item $p $Dist -Force } else { Write-Host "Optional CEF file not in this version, skipping: $f" }
 }
@@ -74,7 +76,7 @@ if (-not (Test-Path (Join-Path $Dist "resources.pri"))) {
 Write-Host "Portable folder contents (before verify):"
 Get-ChildItem $Dist -Recurse | Select-Object FullName, Length | Format-Table -AutoSize | Out-String | Write-Host
 # Verify the portable folder actually contains everything needed to start.
-foreach ($f in @("FluentBrowser.exe","libcef.dll","chrome_elf.dll","icudtl.dat","resources.pak","chrome_100_percent.pak","chrome_200_percent.pak","snapshot_blob.bin","v8_context_snapshot.bin","Microsoft.UI.Xaml.dll","Microsoft.UI.Xaml.Controls.dll","Microsoft.UI.Xaml.Controls.pri","Microsoft.WindowsAppRuntime.dll","msvcp140.dll","vcruntime140.dll","vcruntime140_1.dll","locales\ja.pak")) {
+foreach ($f in @("FluentBrowser.exe","libcef.dll","chrome_elf.dll","icudtl.dat","resources.pak","chrome_100_percent.pak","chrome_200_percent.pak","v8_context_snapshot.bin","Microsoft.UI.Xaml.dll","Microsoft.UI.Xaml.Controls.dll","Microsoft.UI.Xaml.Controls.pri","Microsoft.WindowsAppRuntime.dll","msvcp140.dll","vcruntime140.dll","vcruntime140_1.dll","locales\ja.pak")) {
     if (-not (Test-Path (Join-Path $Dist $f))) { throw "Portable folder is missing $f - refusing to zip a build that cannot start." }
 }
 Write-Host "Portable folder contents:"
