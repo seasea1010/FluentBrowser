@@ -21,7 +21,8 @@ namespace
         // it needs a default client or those paths crash/hang.
         CefRefPtr<CefClient> GetDefaultClient() override
         {
-            return new BrowserClient(BrowserCallbacks{});
+            static CefRefPtr<BrowserClient> client = new BrowserClient(BrowserCallbacks{}, false);
+            return client;
         }
         void OnBeforeCommandLineProcessing(const CefString& process_type,
             CefRefPtr<CefCommandLine> command_line) override
@@ -50,19 +51,6 @@ namespace
 
     LRESULT CALLBACK HostWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     {
-        if (msg == WM_SIZE)
-        {
-            if (HWND child = GetWindow(hwnd, GW_CHILD))
-                SetWindowPos(child, nullptr, 0, 0, LOWORD(lp), HIWORD(lp), SWP_NOZORDER | SWP_NOACTIVATE);
-            return 0;
-        }
-        if (msg == WM_SETFOCUS)
-        {
-            // Forward focus to the CEF child so keyboard input reaches the page
-            // after tab switches without requiring a click.
-            if (HWND child = GetWindow(hwnd, GW_CHILD)) SetFocus(child);
-            return 0;
-        }
         return DefWindowProcW(hwnd, msg, wp, lp);
     }
 }
@@ -94,7 +82,8 @@ namespace FluentBrowserCef
         CefMainArgs mainArgs(instance);
         auto app = CefRefPtr<SimpleApp>(new SimpleApp());
         CefSettings settings;
-        settings.no_sandbox = true; // portable/unpackaged dev build: no CEF sandbox helper setup; documented in README
+        settings.no_sandbox = true;
+        settings.persist_user_preferences = true; // portable/unpackaged dev build: no CEF sandbox helper setup; documented in README
         settings.multi_threaded_message_loop = true; // CEF runs its own UI thread; we marshal back via DispatcherQueue
         settings.external_message_pump = false;
         // CEF 158: chrome_runtime setting removed; Chrome bootstrap is default.

@@ -56,12 +56,12 @@ namespace
                 fclose(f);
             }
         }
-        return EXCEPTION_EXECUTE_HANDLER;
+        return EXCEPTION_CONTINUE_SEARCH;
     }
 }
 int __stdcall wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int)
 {
-    SetUnhandledExceptionFilter(CrashFilter);
+    if (!wcsstr(GetCommandLineW(), L"--type=")) SetUnhandledExceptionFilter(CrashFilter);
     int subprocess = FluentBrowserCef::HandleSubprocessIfNeeded(instance);
     if (subprocess >= 0) return subprocess;
     // Single instance: a second process would fight over the same CEF

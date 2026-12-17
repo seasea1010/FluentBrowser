@@ -32,7 +32,7 @@ class BrowserClient : public CefClient,
     public CefRequestHandler
 {
 public:
-    explicit BrowserClient(BrowserCallbacks cb) : callbacks_(std::move(cb)) {}
+    explicit BrowserClient(BrowserCallbacks cb, bool managed = true) : callbacks_(std::move(cb)), managed_(managed) {}
     CefRefPtr<CefBrowser> Browser() const
     {
         std::lock_guard<std::mutex> lock(browserMutex_);
@@ -80,6 +80,8 @@ public:
 
 private:
     BrowserCallbacks callbacks_;
+    bool managed_;
+    int rendererReloads_ = 0;
     mutable std::mutex browserMutex_;
     CefRefPtr<CefBrowser> browser_;
     IMPLEMENT_REFCOUNTING(BrowserClient);

@@ -54,13 +54,19 @@ namespace
 
 bool BrowserClient::OnBeforePopup(CefRefPtr<CefBrowser>, CefRefPtr<CefFrame>, int,
     const CefString& target_url, const CefString&, CefLifeSpanHandler::WindowOpenDisposition, bool,
-    const CefPopupFeatures&, CefWindowInfo&, CefRefPtr<CefClient>&, CefBrowserSettings&,
+    const CefPopupFeatures&, CefWindowInfo& windowInfo, CefRefPtr<CefClient>&, CefBrowserSettings&,
     CefRefPtr<CefDictionaryValue>&, bool*)
 {
     // Open popups (target=_blank, window.open, context menu) as a new tab.
     // Without this, CEF creates a separate popup window sharing this client,
     // OnAfterCreated overwrites browser_, and the original tab is orphaned.
-    if (callbacks_.OnPopup) callbacks_.OnPopup(target_url.ToWString());
+    std::wstring url = target_url.ToWString();
+    if (url.rfind(L"chrome://", 0) == 0 || url.rfind(L"devtools://", 0) == 0)
+    {
+        windowInfo.runtime_style = CEF_RUNTIME_STYLE_CHROME;
+        return false; // let Chrome manage internal-page popups
+    }
+    if (callbacks_.OnPopup) callbacks_.OnPopup(url);
     return true; // cancel the popup browser
 }
 void BrowserClient::OnAfterCreated(CefRefPtr<CefBrowser> browser)
@@ -70,15 +76,16 @@ void BrowserClient::OnAfterCreated(CefRefPtr<CefBrowser> browser)
         std::lock_guard<std::mutex> lock(browserMutex_);
         browser_ = browser;
     }
-    FluentBrowserCef::BrowserCreated();
+    if (managed_) FluentBrowserCef::BrowserCreated();
     if (callbacks_.OnBrowserCreated) callbacks_.OnBrowserCreated();
 }
 bool BrowserClient::DoClose(CefRefPtr<CefBrowser>)
 {
     // Return true: we manage closing ourselves. Returning false makes CEF send
     // WM_CLOSE to the top-level owner window, closing the whole app when a
-    // single tab (or JS window.close()) is closed.
-    return true;
+    // single tab (or JS window.close()) is closed. Unmanaged (Chrome UI)
+    // browsers must return false so Chrome releases its keep-alive.
+    return managed_;
 }
 void BrowserClient::OnBeforeClose(CefRefPtr<CefBrowser> browser)
 {
@@ -87,7 +94,7 @@ void BrowserClient::OnBeforeClose(CefRefPtr<CefBrowser> browser)
         std::lock_guard<std::mutex> lock(browserMutex_);
         browser_ = nullptr;
     }
-    FluentBrowserCef::BrowserClosed();
+    if (managed_) FluentBrowserCef::BrowserClosed();
     if (callbacks_.OnBrowserClosed) callbacks_.OnBrowserClosed();
 }
 void BrowserClient::OnAddressChange(CefRefPtr<CefBrowser>, CefRefPtr<CefFrame> frame, const CefString& url)
@@ -117,6 +124,7 @@ void BrowserClient::OnLoadError(CefRefPtr<CefBrowser>, CefRefPtr<CefFrame> frame
 void BrowserClient::OnRenderProcessTerminated(CefRefPtr<CefBrowser> browser, TerminationStatus,
     int, const CefString&)
 {
+    if (++rendererReloads_ > 3) return;
     // Renderer crashed: reload instead of leaving a permanently blank tab.
     if (browser && !browser->IsPopup()) browser->Reload();
 }

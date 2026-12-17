@@ -8,10 +8,12 @@ if (-not (Test-Path $Cef)) { throw "CEF not found. Run scripts\fetch-cef.ps1 fir
 $nuget = (Get-Command nuget -ErrorAction SilentlyContinue).Source
 if (-not $nuget) { throw "nuget.exe not found on PATH. Install NuGet CLI or use Visual Studio Developer PowerShell." }
 & $nuget restore (Join-Path $Root "FluentBrowser.sln")
+if ($LASTEXITCODE -ne 0) { throw "nuget restore failed: $LASTEXITCODE" }
 # Find msbuild via vswhere
 $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
 $msbuild = & $vswhere -latest -requires Microsoft.Component.MSBuild -find MSBuild\**\Bin\MSBuild.exe | Select-Object -First 1
 if (-not $msbuild) { throw "MSBuild not found (Visual Studio 2022 required)." }
+Remove-Item (Join-Path $Root "x64\Release\FluentBrowser") -Recurse -Force -ErrorAction SilentlyContinue
 & $msbuild (Join-Path $Root "FluentBrowser.sln") /p:Configuration=Release /p:Platform=x64 /m
 if ($LASTEXITCODE -ne 0) { throw "MSBuild failed: $LASTEXITCODE" }
 $Out = Join-Path $Root "x64\Release\FluentBrowser"
@@ -23,14 +25,11 @@ Copy-Item "$Out\*" $Dist -Recurse -Force
 Get-ChildItem $Dist -Recurse -Include *.pdb,*.lib,*.exp | Remove-Item -Force
 # VC++ runtime: app and CEF wrapper are /MD, so a clean PC without the
 # Visual C++ Redistributable cannot start the exe. Ship the CRT DLLs.
-$VcRedist = Get-ChildItem "${env:ProgramFiles}\Microsoft Visual Studio\2022\*\VC\Redist\MSVC\*\x64\Microsoft.VC143.CRT" -Directory -ErrorAction SilentlyContinue | Select-Object -First 1
+$VcRedist = Get-ChildItem "${env:ProgramFiles}\Microsoft Visual Studio\2022\*\VC\Redist\MSVC\*\x64\Microsoft.VC143.CRT" -Directory -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
 if (-not $VcRedist) { $VcRedist = Get-ChildItem "${env:ProgramFiles(x86)}\Microsoft Visual Studio\2022\*\VC\Redist\MSVC\*\x64\Microsoft.VC143.CRT" -Directory -ErrorAction SilentlyContinue | Select-Object -First 1 }
 if (-not $VcRedist) { throw "VC143 CRT redist folder not found; cannot ship a portable build." }
-foreach ($f in @("msvcp140.dll","vcruntime140.dll","vcruntime140_1.dll")) {
-    $src = Join-Path $VcRedist.FullName $f
-    if (-not (Test-Path $src)) { throw "VC runtime missing: $src" }
-    Copy-Item $src $Dist -Force
-}
+Copy-Item (Join-Path $VcRedist.FullName "*.dll") $Dist -Force
+Write-Host "CRT from $($VcRedist.FullName)"
 # CEF runtime. Layout of the binary distribution: DLLs/snapshot bins live in
 # Release\, but icudtl.dat and the .pak files live in Resources\ (NOT Release\).
 # The previous version looked for everything in Release\ and silently skipped
@@ -88,7 +87,7 @@ if (-not (Test-Path (Join-Path $Dist "resources.pri"))) {
 Write-Host "Portable folder contents (before verify):"
 Get-ChildItem $Dist -Recurse | Select-Object FullName, Length | Format-Table -AutoSize | Out-String | Write-Host
 # Verify the portable folder actually contains everything needed to start.
-foreach ($f in @("FluentBrowser.exe","libcef.dll","chrome_elf.dll","icudtl.dat","resources.pak","chrome_100_percent.pak","chrome_200_percent.pak","v8_context_snapshot.bin","Microsoft.UI.Xaml.dll","Microsoft.UI.Xaml.Controls.dll","Microsoft.UI.Xaml.Controls.pri","Microsoft.WindowsAppRuntime.dll","msvcp140.dll","vcruntime140.dll","vcruntime140_1.dll","locales\ja.pak","resources.pri","App.xbf","MainWindow.xbf")) {
+foreach ($f in @("FluentBrowser.exe","libcef.dll","chrome_elf.dll","icudtl.dat","resources.pak","chrome_100_percent.pak","chrome_200_percent.pak","v8_context_snapshot.bin","Microsoft.UI.Xaml.dll","Microsoft.UI.Xaml.Controls.dll","Microsoft.UI.Xaml.Controls.pri","Microsoft.WindowsAppRuntime.dll","msvcp140.dll","vcruntime140.dll","vcruntime140_1.dll","locales\ja.pak","locales\en-US.pak","resources.pri","App.xbf","MainWindow.xbf","bootstrap.exe","dxcompiler.dll","Microsoft.UI.pri")) {
     if (-not (Test-Path (Join-Path $Dist $f))) { throw "Portable folder is missing $f - refusing to zip a build that cannot start." }
 }
 Write-Host "Portable folder contents:"
