@@ -27,16 +27,18 @@ namespace
                 command_line->AppendSwitch("no-first-run");
                 command_line->AppendSwitch("disable-component-update");
                 command_line->AppendSwitch("disable-default-apps");
-                command_line->AppendSwitch("disable-extensions");
-                command_line->AppendSwitch("disable-sync");
+                // Extensions and sync stay enabled: chrome:// internal pages
+                // (settings, extensions, ...) must be fully interactive.
                 command_line->AppendSwitch("disable-background-networking");
-                command_line->AppendSwitch("disable-features=Translate,OptimizationHints,MediaRouter,AutofillServerCommunication");
+                command_line->AppendSwitchWithValue("disable-features",
+                    "Translate,OptimizationHints,MediaRouter,AutofillServerCommunication");
                 // Thorium-style performance tuning (no Thorium CEF build exists).
                 command_line->AppendSwitch("enable-gpu-rasterization");
                 command_line->AppendSwitch("enable-zero-copy");
                 command_line->AppendSwitch("ignore-gpu-blocklist");
                 command_line->AppendSwitchWithValue("num-raster-threads", "4");
-                command_line->AppendSwitch("enable-features=ParallelDownloading,CanvasOopRasterization,BackForwardCache,ThrottleDisplayNoneAndVisibilityHiddenCrossOriginIframes");
+                command_line->AppendSwitchWithValue("enable-features",
+                    "ParallelDownloading,CanvasOopRasterization,BackForwardCache,ThrottleDisplayNoneAndVisibilityHiddenCrossOriginIframes");
             }
         }
         IMPLEMENT_REFCOUNTING(SimpleApp);
