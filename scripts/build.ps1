@@ -19,13 +19,31 @@ $Dist = Join-Path $Root "dist\FluentBrowser"
 if (Test-Path $Dist) { Remove-Item $Dist -Recurse -Force }
 New-Item -ItemType Directory -Force $Dist | Out-Null
 Copy-Item "$Out\*" $Dist -Recurse -Force
-# CEF runtime (Release)
+# CEF runtime. Layout of the binary distribution: DLLs/snapshot bins live in
+# Release\, but icudtl.dat and the .pak files live in Resources\ (NOT Release\).
+# The previous version looked for everything in Release\ and silently skipped
+# missing files, so icudtl.dat/resources.pak never shipped and CefInitialize
+# failed at startup with no window (found 2026-12-17). Missing = hard error now.
 $CefRel = Join-Path $Cef "Release"
-foreach ($f in @("libcef.dll","chrome_elf.dll","d3dcompiler_47.dll","dxcompiler.dll","dxil.dll","icudtl.dat","resources.pak","chrome_100_percent.pak","chrome_200_percent.pak","snapshot_blob.bin","v8_context_snapshot.bin","libEGL.dll","libGLESv2.dll","vk_swiftshader.dll","vk_swiftshader_icd.json","vulkan-1.dll")) {
-    $p = Join-Path $CefRel $f; if (Test-Path $p) { Copy-Item $p $Dist -Force }
+$CefRes = Join-Path $Cef "Resources"
+foreach ($f in @("libcef.dll","chrome_elf.dll","d3dcompiler_47.dll","dxcompiler.dll","dxil.dll","snapshot_blob.bin","v8_context_snapshot.bin","libEGL.dll","libGLESv2.dll","vk_swiftshader.dll","vk_swiftshader_icd.json","vulkan-1.dll")) {
+    $p = Join-Path $CefRel $f
+    if (-not (Test-Path $p)) { throw "Required CEF file missing: $p" }
+    Copy-Item $p $Dist -Force
 }
-if (Test-Path (Join-Path $CefRel "locales")) { Copy-Item (Join-Path $CefRel "locales") $Dist -Recurse -Force }
-if (Test-Path (Join-Path $Cef "Resources\locales")) { Copy-Item (Join-Path $Cef "Resources\locales") $Dist -Recurse -Force }
+foreach ($f in @("icudtl.dat","resources.pak","chrome_100_percent.pak","chrome_200_percent.pak")) {
+    $p = Join-Path $CefRes $f
+    if (-not (Test-Path $p)) { throw "Required CEF resource missing: $p" }
+    Copy-Item $p $Dist -Force
+}
+if (-not (Test-Path (Join-Path $CefRes "locales"))) { throw "CEF locales missing: $CefRes\locales" }
+Copy-Item (Join-Path $CefRes "locales") $Dist -Recurse -Force
+# Verify the portable folder actually contains everything needed to start.
+foreach ($f in @("FluentBrowser.exe","libcef.dll","chrome_elf.dll","icudtl.dat","resources.pak","chrome_100_percent.pak","chrome_200_percent.pak","v8_context_snapshot.bin","Microsoft.UI.Xaml.dll","resources.pri")) {
+    if (-not (Test-Path (Join-Path $Dist $f))) { throw "Portable folder is missing $f - refusing to zip a build that cannot start." }
+}
+Write-Host "Portable folder contents:"
+Get-ChildItem $Dist | Select-Object Name, Length | Format-Table -AutoSize | Out-String | Write-Host
 Write-Host "Portable folder ready: $Dist"
 Compress-Archive -Path "$Dist\*" -DestinationPath (Join-Path $Root "dist\FluentBrowser-win-x64.zip") -Force
 Write-Host "Zip: dist\FluentBrowser-win-x64.zip"

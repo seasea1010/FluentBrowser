@@ -1,4 +1,5 @@
 #include "pch.h"
+#include <exception>
 #include "App.xaml.h"
 #include "MainWindow.xaml.h"
 #include "Browser/CefHost.h"
@@ -15,7 +16,14 @@ namespace winrt::FluentBrowser::implementation
         if (IsDebuggerPresent()) { auto e = DebugSettings(); e.IsBindingTracingEnabled(true); }
 #endif
     }
-    void App::OnUnhandledException(IInspectable const&, UnhandledExceptionEventArgs const& e) { e.Handled(true); }
+    void App::OnUnhandledException(IInspectable const&, UnhandledExceptionEventArgs const& e)
+    {
+        // Never swallow silently: a silent exit with no window is undebuggable
+        // (that is exactly what happened on first real-device launch).
+        auto msg = e.Message();
+        MessageBoxW(nullptr, msg.c_str(), L"FluentBrowser - unhandled exception", MB_OK | MB_ICONERROR);
+        e.Handled(true);
+    }
     void App::OnLaunched(LaunchActivatedEventArgs const&)
     {
         // CEF was initialized in wWinMain (subprocess check must happen there).
@@ -32,12 +40,32 @@ int __stdcall wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int)
 {
     int subprocess = FluentBrowserCef::HandleSubprocessIfNeeded(instance);
     if (subprocess >= 0) return subprocess;
-    if (!FluentBrowserCef::InitializeCef(instance)) return 1;
-    winrt::init_apartment(winrt::apartment_type::single_threaded);
-    ::winrt::Microsoft::UI::Xaml::Application::Start([](auto&&)
+    if (!FluentBrowserCef::InitializeCef(instance))
     {
-        ::winrt::make<::winrt::FluentBrowser::implementation::App>();
-    });
+        MessageBoxW(nullptr,
+            L"CEF initialization failed. Check that icudtl.dat, resources.pak and locales\\ "
+            L"are next to FluentBrowser.exe, and see %LOCALAPPDATA%\\FluentBrowser\\cef.log.",
+            L"FluentBrowser", MB_OK | MB_ICONERROR);
+        return 1;
+    }
+    try
+    {
+        winrt::init_apartment(winrt::apartment_type::single_threaded);
+        ::winrt::Microsoft::UI::Xaml::Application::Start([](auto&&)
+        {
+            ::winrt::make<::winrt::FluentBrowser::implementation::App>();
+        });
+    }
+    catch (winrt::hresult_error const& ex)
+    {
+        MessageBoxW(nullptr, ex.message().c_str(), L"FluentBrowser - startup error", MB_OK | MB_ICONERROR);
+        return 1;
+    }
+    catch (std::exception const& ex)
+    {
+        MessageBoxA(nullptr, ex.what(), "FluentBrowser - startup error", MB_OK | MB_ICONERROR);
+        return 1;
+    }
     FluentBrowserCef::ShutdownCef();
     return 0;
 }
