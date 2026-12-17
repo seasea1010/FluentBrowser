@@ -47,7 +47,14 @@ foreach ($f in @("libcef.dll","chrome_elf.dll","v8_context_snapshot.bin")) {
 # (dxil.dll and snapshot_blob.bin disappeared by CEF 158; the CEF 158
 # redistribution list requires only libcef.dll, chrome_elf.dll, icudtl.dat
 # and v8_context_snapshot.bin). Copy when present, never fail.
-foreach ($f in @("d3dcompiler_47.dll","dxcompiler.dll","dxil.dll","snapshot_blob.bin","libEGL.dll","libGLESv2.dll","vk_swiftshader.dll","vk_swiftshader_icd.json","vulkan-1.dll")) {
+Write-Host "CEF Release contents:"
+Get-ChildItem $CefRel | Select-Object Name, Length | Format-Table -AutoSize | Out-String | Write-Host
+foreach ($f in @("libEGL.dll","libGLESv2.dll","d3dcompiler_47.dll")) {
+    $p = Join-Path $CefRel $f
+    if (-not (Test-Path $p)) { throw "ANGLE/D3D file missing from CEF dist (layout changed?): $p" }
+    Copy-Item $p $Dist -Force
+}
+foreach ($f in @("dxcompiler.dll","dxil.dll","snapshot_blob.bin","vk_swiftshader.dll","vk_swiftshader_icd.json","vulkan-1.dll")) {
     $p = Join-Path $CefRel $f
     if (Test-Path $p) { Copy-Item $p $Dist -Force } else { Write-Host "Optional CEF file not in this version, skipping: $f" }
 }
@@ -60,7 +67,7 @@ if (-not (Test-Path (Join-Path $CefRes "locales"))) { throw "CEF locales missing
 Copy-Item (Join-Path $CefRes "locales") $Dist -Recurse -Force
 # Trim CEF locales to Japanese only to slim the download (full set is ~100 files).
 Get-ChildItem (Join-Path $Dist "locales") -Filter *.pak |
-    Where-Object { $_.Name -notin @("ja.pak") } |
+    Where-Object { $_.Name -notin @("ja.pak","en-US.pak") } |
     Remove-Item -Force
 # Prune Windows App SDK language folders to Japanese + English fallback
 # (self-contained deployment ships ~80 of them: af-ZA, am-ET, ...).
@@ -76,12 +83,12 @@ if (-not (Test-Path (Join-Path $Dist "resources.pri"))) {
     $pri = Get-ChildItem $Root -Recurse -Filter "resources.pri" -ErrorAction SilentlyContinue |
         Where-Object { $_.FullName -notlike "*\dist\*" } | Select-Object -First 1
     if ($pri) { Copy-Item $pri.FullName $Dist -Force; Write-Host "Copied resources.pri from $($pri.FullName)" }
-    else { Write-Warning "resources.pri not found anywhere in build tree - WinUI may crash at startup" }
+    else { throw "resources.pri not found anywhere in build tree - refusing to ship" }
 }
 Write-Host "Portable folder contents (before verify):"
 Get-ChildItem $Dist -Recurse | Select-Object FullName, Length | Format-Table -AutoSize | Out-String | Write-Host
 # Verify the portable folder actually contains everything needed to start.
-foreach ($f in @("FluentBrowser.exe","libcef.dll","chrome_elf.dll","icudtl.dat","resources.pak","chrome_100_percent.pak","chrome_200_percent.pak","v8_context_snapshot.bin","Microsoft.UI.Xaml.dll","Microsoft.UI.Xaml.Controls.dll","Microsoft.UI.Xaml.Controls.pri","Microsoft.WindowsAppRuntime.dll","msvcp140.dll","vcruntime140.dll","vcruntime140_1.dll","locales\ja.pak")) {
+foreach ($f in @("FluentBrowser.exe","libcef.dll","chrome_elf.dll","icudtl.dat","resources.pak","chrome_100_percent.pak","chrome_200_percent.pak","v8_context_snapshot.bin","Microsoft.UI.Xaml.dll","Microsoft.UI.Xaml.Controls.dll","Microsoft.UI.Xaml.Controls.pri","Microsoft.WindowsAppRuntime.dll","msvcp140.dll","vcruntime140.dll","vcruntime140_1.dll","locales\ja.pak","resources.pri","App.xbf","MainWindow.xbf")) {
     if (-not (Test-Path (Join-Path $Dist $f))) { throw "Portable folder is missing $f - refusing to zip a build that cannot start." }
 }
 Write-Host "Portable folder contents:"

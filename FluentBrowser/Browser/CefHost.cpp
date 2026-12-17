@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "CefHost.h"
+#include "BrowserClient.h"
 #include "include/cef_app.h"
 #include "include/cef_browser_process_handler.h"
 #include "include/cef_command_line.h"
@@ -16,6 +17,12 @@ namespace
     public:
         SimpleApp() = default; // DISALLOW_COPY_AND_ASSIGN suppresses the implicit default ctor
         CefRefPtr<CefBrowserProcessHandler> GetBrowserProcessHandler() override { return this; }
+        // Chrome runtime creates browsers from Chrome UI (internal pages);
+        // it needs a default client or those paths crash/hang.
+        CefRefPtr<CefClient> GetDefaultClient() override
+        {
+            return new BrowserClient(BrowserCallbacks{});
+        }
         void OnBeforeCommandLineProcessing(const CefString& process_type,
             CefRefPtr<CefCommandLine> command_line) override
         {
@@ -24,7 +31,6 @@ namespace
                 // Japanese locale is also set via CefSettings.locale.
                 command_line->AppendSwitchWithValue("lang", "ja");
                 // Startup speed: skip first-run/component-update/default-apps work.
-                command_line->AppendSwitch("enable-chrome-runtime");
                 command_line->AppendSwitch("no-first-run");
                 command_line->AppendSwitch("disable-component-update");
                 command_line->AppendSwitch("disable-default-apps");
@@ -46,6 +52,12 @@ namespace
 
     LRESULT CALLBACK HostWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     {
+        if (msg == WM_SIZE)
+        {
+            if (HWND child = GetWindow(hwnd, GW_CHILD))
+                SetWindowPos(child, nullptr, 0, 0, LOWORD(lp), HIWORD(lp), SWP_NOZORDER | SWP_NOACTIVATE);
+            return 0;
+        }
         if (msg == WM_SETFOCUS)
         {
             // Forward focus to the CEF child so keyboard input reaches the page
@@ -87,9 +99,11 @@ namespace FluentBrowserCef
         settings.no_sandbox = true; // portable/unpackaged dev build: no CEF sandbox helper setup; documented in README
         settings.multi_threaded_message_loop = true; // CEF runs its own UI thread; we marshal back via DispatcherQueue
         settings.external_message_pump = false;
+        settings.chrome_runtime = true; // proper Chrome bootstrap (switch in callback is too late)
         CefString(&settings.cache_path) = (dir / L"Cache158").wstring();
+        CefString(&settings.root_cache_path) = (dir / L"Cache158").wstring();
         CefString(&settings.log_file) = (dir / L"cef.log").wstring();
-        settings.log_severity = LOGSEVERITY_INFO; // keep cef.log for crash diagnosis
+        settings.log_severity = LOGSEVERITY_VERBOSE; // temporary: pinpoint startup hang // keep cef.log for crash diagnosis
         CefString(&settings.locale) = "ja";
         // locale only localizes CEF UI; web content needs Accept-Language too.
         CefString(&settings.accept_language_list) = "ja-JP,ja,en-US,en";
@@ -104,7 +118,7 @@ namespace FluentBrowserCef
         if (!g_initialized) return;
         // Browsers close asynchronously (multi_threaded_message_loop runs the
         // CEF UI thread separately); wait briefly for every OnBeforeClose.
-        for (int i = 0; i < 300 && g_browserCount.load() > 0; ++i) Sleep(10);
+        for (int i = 0; i < 1000 && g_browserCount.load() > 0; ++i) Sleep(10);
         CefShutdown();
         g_initialized = false;
     }

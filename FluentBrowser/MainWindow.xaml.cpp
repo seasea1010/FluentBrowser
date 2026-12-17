@@ -215,13 +215,6 @@ namespace winrt::FluentBrowser::implementation
             bool active = (t == cur);
             ShowWindow(t->Host, active && cefVisible_ ? SW_SHOW : SW_HIDE);
             if (active) SetWindowPos(t->Host, HWND_TOP, x, y, (std::max)(wpx, 1), (std::max)(hpx, 1), SWP_NOACTIVATE);
-            if (active && t->Client && t->Client->Browser())
-            {
-                HWND bh = t->Client->Browser()->GetHost()->GetWindowHandle();
-                if (bh) SetWindowPos(bh, HWND_TOP, 0, 0, (std::max)(wpx, 1), (std::max)(hpx, 1), SWP_NOACTIVATE | SWP_NOMOVE);
-                // CEF child fills host: also move host's child to host size (SetAsChild used host as parent via wrapper window)
-                if (bh && GetParent(bh) != t->Host) SetWindowPos(bh, HWND_TOP, x, y, (std::max)(wpx, 1), (std::max)(hpx, 1), SWP_NOACTIVATE);
-            }
         }
     }
 
