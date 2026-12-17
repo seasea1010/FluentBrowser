@@ -23,6 +23,14 @@ namespace
             {
                 // Japanese locale is also set via CefSettings.locale.
                 command_line->AppendSwitchWithValue("lang", "ja");
+                // Startup speed: skip first-run/component-update/default-apps work.
+                command_line->AppendSwitch("no-first-run");
+                command_line->AppendSwitch("disable-component-update");
+                command_line->AppendSwitch("disable-default-apps");
+                command_line->AppendSwitch("disable-extensions");
+                command_line->AppendSwitch("disable-sync");
+                command_line->AppendSwitch("disable-background-networking");
+                command_line->AppendSwitch("disable-features=Translate,OptimizationHints,MediaRouter,AutofillServerCommunication");
             }
         }
         IMPLEMENT_REFCOUNTING(SimpleApp);
@@ -74,7 +82,7 @@ namespace FluentBrowserCef
         settings.external_message_pump = false;
         CefString(&settings.cache_path) = (dir / L"Cache").wstring();
         CefString(&settings.log_file) = (dir / L"cef.log").wstring();
-        settings.log_severity = LOGSEVERITY_WARNING;
+        settings.log_severity = LOGSEVERITY_DISABLE; // file logging slows startup; errors surface via dialogs
         CefString(&settings.locale) = "ja";
         // locale only localizes CEF UI; web content needs Accept-Language too.
         CefString(&settings.accept_language_list) = "ja-JP,ja,en-US,en";
