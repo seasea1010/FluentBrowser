@@ -117,7 +117,7 @@ namespace winrt::FluentBrowser::implementation
                 if (!tab->PendingUrl.empty() && tab->Client && tab->Client->Browser())
                 {
                     if (auto frame = tab->Client->Browser()->GetMainFrame())
-                        frame->LoadURL(std::string(to_string(tab->PendingUrl)));
+                        frame->LoadURL(std::wstring(tab->PendingUrl));
                     tab->PendingUrl.clear();
                 }
                 if (self->CurrentTab() == tab && tab->Client && tab->Client->Browser())
@@ -184,7 +184,7 @@ namespace winrt::FluentBrowser::implementation
         RECT rc{ 0, 0, 800, 600 };
         wi.SetAsChild(tab->Host, CefRect(rc.left, rc.top, rc.right - rc.left, rc.bottom - rc.top));
         CefBrowserSettings bs;
-        if (!CefBrowserHost::CreateBrowser(wi, tab->Client, std::string(winrt::to_string(tab->Url)), bs, nullptr, nullptr))
+        if (!CefBrowserHost::CreateBrowser(wi, tab->Client, std::wstring(tab->Url), bs, nullptr, nullptr))
             StatusText().Text(L"ブラウザの作成に失敗しました");
         LayoutBrowsers();
         return tab;
@@ -280,7 +280,7 @@ namespace winrt::FluentBrowser::implementation
         t->Url = url;
         if (!t->Client->Browser()) { t->PendingUrl = url; return; } // creation still in flight
         if (auto frame = t->Client->Browser()->GetMainFrame())
-            frame->LoadURL(std::string(to_string(url)));
+            frame->LoadURL(std::wstring(url));
     }
     void MainWindow::UpdateToolbar()
     {
@@ -381,7 +381,7 @@ namespace winrt::FluentBrowser::implementation
         auto text = FindBox().Text(); if (text.empty()) return;
         bool findNext = (text == lastFindText_);
         lastFindText_ = text;
-        t->Client->Browser()->GetHost()->Find(std::string(to_string(text)), true, false, findNext);
+        t->Client->Browser()->GetHost()->Find(std::wstring(text), true, false, findNext);
     }
     void MainWindow::FindPrev_Click(IInspectable const&, RoutedEventArgs const&)
     {
@@ -389,7 +389,7 @@ namespace winrt::FluentBrowser::implementation
         auto text = FindBox().Text(); if (text.empty()) return;
         bool findNext = (text == lastFindText_);
         lastFindText_ = text;
-        t->Client->Browser()->GetHost()->Find(std::string(to_string(text)), false, false, findNext);
+        t->Client->Browser()->GetHost()->Find(std::wstring(text), false, false, findNext);
     }
     void MainWindow::FindBox_KeyDown(IInspectable const&, KeyRoutedEventArgs const& args) { if (args.Key() == VirtualKey::Enter) FindNext_Click(nullptr, nullptr); }
     void MainWindow::HistoryList_SelectionChanged(IInspectable const&, SelectionChangedEventArgs const&)
