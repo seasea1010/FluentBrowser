@@ -24,6 +24,7 @@ namespace
                 // Japanese locale is also set via CefSettings.locale.
                 command_line->AppendSwitchWithValue("lang", "ja");
                 // Startup speed: skip first-run/component-update/default-apps work.
+                command_line->AppendSwitch("enable-chrome-runtime");
                 command_line->AppendSwitch("no-first-run");
                 command_line->AppendSwitch("disable-component-update");
                 command_line->AppendSwitch("disable-default-apps");
@@ -34,8 +35,6 @@ namespace
                     "Translate,OptimizationHints,MediaRouter,AutofillServerCommunication");
                 // Thorium-style performance tuning (no Thorium CEF build exists).
                 command_line->AppendSwitch("enable-gpu-rasterization");
-                command_line->AppendSwitch("enable-zero-copy");
-                command_line->AppendSwitch("ignore-gpu-blocklist");
                 command_line->AppendSwitchWithValue("num-raster-threads", "4");
                 command_line->AppendSwitchWithValue("enable-features",
                     "ParallelDownloading,CanvasOopRasterization,BackForwardCache,ThrottleDisplayNoneAndVisibilityHiddenCrossOriginIframes");
@@ -80,7 +79,7 @@ namespace FluentBrowserCef
         if (g_initialized) return true;
         std::filesystem::path dir = LocalAppDataDir();
         std::error_code ec;
-        std::filesystem::create_directories(dir / L"Cache", ec);
+        std::filesystem::create_directories(dir / L"Cache158", ec);
 
         CefMainArgs mainArgs(instance);
         auto app = CefRefPtr<SimpleApp>(new SimpleApp());
@@ -88,9 +87,9 @@ namespace FluentBrowserCef
         settings.no_sandbox = true; // portable/unpackaged dev build: no CEF sandbox helper setup; documented in README
         settings.multi_threaded_message_loop = true; // CEF runs its own UI thread; we marshal back via DispatcherQueue
         settings.external_message_pump = false;
-        CefString(&settings.cache_path) = (dir / L"Cache").wstring();
+        CefString(&settings.cache_path) = (dir / L"Cache158").wstring();
         CefString(&settings.log_file) = (dir / L"cef.log").wstring();
-        settings.log_severity = LOGSEVERITY_DISABLE; // file logging slows startup; errors surface via dialogs
+        settings.log_severity = LOGSEVERITY_INFO; // keep cef.log for crash diagnosis
         CefString(&settings.locale) = "ja";
         // locale only localizes CEF UI; web content needs Accept-Language too.
         CefString(&settings.accept_language_list) = "ja-JP,ja,en-US,en";
