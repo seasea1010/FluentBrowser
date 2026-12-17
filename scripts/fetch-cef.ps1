@@ -69,9 +69,16 @@ if ($LASTEXITCODE -ne 0 -or -not (Test-Path $Current)) { throw "Failed to create
 # -DCEF_RUNTIME_LIBRARY_FLAG=/MD: the app builds with /MD (WinUI needs the dynamic
 # CRT) but CEF's CMake defaults the wrapper to /MT, which failed run #8 at link time
 # with 142x LNK2038 (MT_StaticRelease vs MD_DynamicRelease).
-foreach ($Cfg in @("Release")) {
-    $BuildDir = Join-Path $Extracted "build"
-    cmake -S $Extracted -B $BuildDir -G "Visual Studio 17 2022" -A x64 -DCEF_RUNTIME_LIBRARY_FLAG=/MD
-    cmake --build $BuildDir --config $Cfg --target libcef_dll_wrapper
+$WrapperLib = Join-Path $Extracted "build\libcef_dll_wrapper\Release\libcef_dll_wrapper.lib"
+if (Test-Path $WrapperLib) {
+    Write-Host "libcef_dll_wrapper already built (cache hit), skipping CMake build."
+} else {
+    foreach ($Cfg in @("Release")) {
+        $BuildDir = Join-Path $Extracted "build"
+        cmake -S $Extracted -B $BuildDir -G "Visual Studio 17 2022" -A x64 -DCEF_RUNTIME_LIBRARY_FLAG=/MD
+        if ($LASTEXITCODE -ne 0) { throw "CMake configure failed: $LASTEXITCODE" }
+        cmake --build $BuildDir --config $Cfg --target libcef_dll_wrapper
+        if ($LASTEXITCODE -ne 0) { throw "libcef_dll_wrapper build failed: $LASTEXITCODE" }
+    }
 }
 Write-Host "CEF ready: $Current"
