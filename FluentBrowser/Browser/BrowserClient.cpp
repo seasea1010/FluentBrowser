@@ -53,7 +53,7 @@ namespace
 }
 
 bool BrowserClient::OnBeforePopup(CefRefPtr<CefBrowser>, CefRefPtr<CefFrame>, int,
-    const CefString& target_url, const CefString&, WindowOpenDisposition, bool,
+    const CefString& target_url, const CefString&, CefLifeSpanHandler::WindowOpenDisposition, bool,
     const CefPopupFeatures&, CefWindowInfo&, CefRefPtr<CefClient>&, CefBrowserSettings&,
     CefRefPtr<CefDictionaryValue>&, bool*)
 {
