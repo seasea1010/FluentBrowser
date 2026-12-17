@@ -50,9 +50,9 @@ foreach ($f in @("icudtl.dat","resources.pak","chrome_100_percent.pak","chrome_2
 }
 if (-not (Test-Path (Join-Path $CefRes "locales"))) { throw "CEF locales missing: $CefRes\locales" }
 Copy-Item (Join-Path $CefRes "locales") $Dist -Recurse -Force
-# Trim CEF locales to Japanese + English to slim the download (full set is ~100 files).
+# Trim CEF locales to Japanese only to slim the download (full set is ~100 files).
 Get-ChildItem (Join-Path $Dist "locales") -Filter *.pak |
-    Where-Object { $_.Name -notin @("ja.pak","en-US.pak","en-GB.pak") } |
+    Where-Object { $_.Name -notin @("ja.pak") } |
     Remove-Item -Force
 # WebView2 is referenced only for a header; its loader is unused at runtime.
 Remove-Item (Join-Path $Dist "WebView2Loader.dll") -Force -ErrorAction SilentlyContinue
