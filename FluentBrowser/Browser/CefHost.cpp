@@ -99,7 +99,7 @@ namespace FluentBrowserCef
         settings.no_sandbox = true; // portable/unpackaged dev build: no CEF sandbox helper setup; documented in README
         settings.multi_threaded_message_loop = true; // CEF runs its own UI thread; we marshal back via DispatcherQueue
         settings.external_message_pump = false;
-        settings.chrome_runtime = true; // proper Chrome bootstrap (switch in callback is too late)
+        // CEF 158: chrome_runtime setting removed; Chrome bootstrap is default.
         CefString(&settings.cache_path) = (dir / L"Cache158").wstring();
         CefString(&settings.root_cache_path) = (dir / L"Cache158").wstring();
         CefString(&settings.log_file) = (dir / L"cef.log").wstring();
