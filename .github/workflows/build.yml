@@ -13,7 +13,7 @@ jobs:
           path: |
             third_party/cef
             packages
-          key: cef-131.3.5-nuget-v1
+          key: cef-158.0.7-nuget-v1
       - name: Setup NuGet
         uses: NuGet/setup-nuget@v2
       - name: Fetch CEF + build wrapper
