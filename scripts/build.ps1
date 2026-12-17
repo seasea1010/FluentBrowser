@@ -50,6 +50,12 @@ foreach ($f in @("icudtl.dat","resources.pak","chrome_100_percent.pak","chrome_2
 }
 if (-not (Test-Path (Join-Path $CefRes "locales"))) { throw "CEF locales missing: $CefRes\locales" }
 Copy-Item (Join-Path $CefRes "locales") $Dist -Recurse -Force
+# Trim CEF locales to Japanese + English to slim the download (full set is ~100 files).
+Get-ChildItem (Join-Path $Dist "locales") -Filter *.pak |
+    Where-Object { $_.Name -notin @("ja.pak","en-US.pak","en-GB.pak") } |
+    Remove-Item -Force
+# WebView2 is referenced only for a header; its loader is unused at runtime.
+Remove-Item (Join-Path $Dist "WebView2Loader.dll") -Force -ErrorAction SilentlyContinue
 # resources.pri: WinUI needs it next to the exe (missing = startup crash in
 # XamlControlsResources). MSBuild may leave it in obj\ instead of the output
 # folder for unpackaged projects, so search the build tree and copy it in.
