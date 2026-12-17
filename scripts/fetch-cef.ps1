@@ -4,7 +4,7 @@ $ErrorActionPreference = "Stop"
 # === CEF version (edit here if needed) ===
 # Verify the exact string on https://cef-builds.spotifycdn.com/index.html#windows64
 # Pattern: cef_binary_<CEF_VERSION>_windows64.tar.bz2  ('+' is URL-encoded as %2B)
-$CefVersion = "131.3.5+g573cec5+chromium-131.0.6778.205"
+$CefVersion = "158.0.7+g8900448+chromium-158.0.8127.108"
 $Root = Split-Path -Parent $PSScriptRoot
 $Dest = Join-Path $Root "third_party\cef"
 New-Item -ItemType Directory -Force $Dest | Out-Null
