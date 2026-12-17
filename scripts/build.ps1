@@ -49,12 +49,12 @@ foreach ($f in @("libcef.dll","chrome_elf.dll","v8_context_snapshot.bin")) {
 # and v8_context_snapshot.bin). Copy when present, never fail.
 Write-Host "CEF Release contents:"
 Get-ChildItem $CefRel | Select-Object Name, Length | Format-Table -AutoSize | Out-String | Write-Host
-foreach ($f in @("libEGL.dll","libGLESv2.dll","d3dcompiler_47.dll")) {
+foreach ($f in @("bootstrap.exe","bootstrapc.exe","d3dcompiler_47.dll","dxcompiler.dll","vk_swiftshader.dll","vk_swiftshader_icd.json","vulkan-1.dll")) {
     $p = Join-Path $CefRel $f
-    if (-not (Test-Path $p)) { throw "ANGLE/D3D file missing from CEF dist (layout changed?): $p" }
+    if (-not (Test-Path $p)) { throw "Required CEF158 file missing from dist: $p" }
     Copy-Item $p $Dist -Force
 }
-foreach ($f in @("dxcompiler.dll","dxil.dll","snapshot_blob.bin","vk_swiftshader.dll","vk_swiftshader_icd.json","vulkan-1.dll")) {
+foreach ($f in @("libEGL.dll","libGLESv2.dll","dxil.dll","snapshot_blob.bin")) {
     $p = Join-Path $CefRel $f
     if (Test-Path $p) { Copy-Item $p $Dist -Force } else { Write-Host "Optional CEF file not in this version, skipping: $f" }
 }
