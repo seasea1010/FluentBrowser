@@ -8,7 +8,7 @@
     <Window.SystemBackdrop>
         <MicaBackdrop />
     </Window.SystemBackdrop>
-    <Grid x:Name="RootGrid" Loaded="OnWindowLoaded">
+    <Grid x:Name="RootGrid" Loaded="OnWindowLoaded" KeyDown="RootGrid_KeyDown">
         <Grid.RowDefinitions>
             <RowDefinition Height="32"/>
             <RowDefinition Height="Auto"/>
@@ -26,7 +26,7 @@
 
         <TabView x:Name="BrowserTabs" Grid.Row="1" VerticalAlignment="Top"
                  AddTabButtonClick="AddTab_Click" SelectionChanged="Tabs_SelectionChanged"
-                 TabCloseRequested="Tabs_TabCloseRequested" CanDragTabs="False" CanReorderTabs="True"/>
+                 TabCloseRequested="Tabs_TabCloseRequested" CanDragTabs="False" CanReorderTabs="False"/>
 
         <!-- Toolbar: real Fluent AppBarButtons + rounded address box -->
         <Grid Grid.Row="2" Padding="6,4,6,4" ColumnSpacing="4">
@@ -44,14 +44,14 @@
             <AppBarButton Grid.Column="3" Icon="Home" Label="ホーム" Click="Home_Click" Width="48"/>
             <TextBox x:Name="AddressBox" Grid.Column="4" VerticalAlignment="Center"
                      PlaceholderText="検索または Web アドレスを入力" CornerRadius="16"
-                     KeyDown="AddressBox_KeyDown"/>
+                     KeyDown="AddressBox_KeyDown" GotFocus="AddressBox_GotFocus" LostFocus="AddressBox_LostFocus"/>
             <Button x:Name="FavBtn" Grid.Column="5" VerticalAlignment="Center" Click="Favorite_Click"
                     ToolTipService.ToolTip="お気に入り" Background="Transparent" BorderThickness="0">
-                <FontIcon Glyph="&#xE734;" FontSize="16"/>
+                <FontIcon x:Name="FavIcon" Glyph="&#xE734;" FontSize="16"/>
             </Button>
             <AppBarButton Grid.Column="6" Icon="Download" Label="ダウンロード" Width="48">
                 <AppBarButton.Flyout>
-                    <Flyout><StackPanel Width="340" Spacing="8">
+                    <Flyout x:Name="DownloadsFlyout" Opening="Flyout_Opening" Closed="Flyout_Closed"><StackPanel Width="340" Spacing="8">
                         <TextBlock Text="ダウンロード" Style="{StaticResource SubtitleTextBlockStyle}"/>
                         <ListView x:Name="DownloadsList" MaxHeight="300"/>
                     </StackPanel></Flyout>
@@ -59,7 +59,7 @@
             </AppBarButton>
             <AppBarButton Grid.Column="7" Icon="Clock" Label="履歴" Width="48">
                 <AppBarButton.Flyout>
-                    <Flyout><StackPanel Width="340" Spacing="8">
+                    <Flyout x:Name="HistoryFlyout" Opening="Flyout_Opening" Closed="Flyout_Closed"><StackPanel Width="340" Spacing="8">
                         <TextBlock Text="履歴" Style="{StaticResource SubtitleTextBlockStyle}"/>
                         <ListView x:Name="HistoryList" MaxHeight="300" SelectionChanged="HistoryList_SelectionChanged"/>
                     </StackPanel></Flyout>
@@ -67,7 +67,7 @@
             </AppBarButton>
             <AppBarButton Grid.Column="8" Icon="List" Label="お気に入り" Width="48">
                 <AppBarButton.Flyout>
-                    <Flyout><StackPanel Width="340" Spacing="8">
+                    <Flyout x:Name="BookmarksFlyout" Opening="Flyout_Opening" Closed="Flyout_Closed"><StackPanel Width="340" Spacing="8">
                         <TextBlock Text="お気に入り" Style="{StaticResource SubtitleTextBlockStyle}"/>
                         <ListView x:Name="BookmarksList" MaxHeight="300" SelectionChanged="BookmarksList_SelectionChanged"/>
                     </StackPanel></Flyout>
@@ -75,7 +75,7 @@
             </AppBarButton>
             <AppBarButton Grid.Column="9" Icon="More" Label="メニュー" Width="48">
                 <AppBarButton.Flyout>
-                    <MenuFlyout>
+                    <MenuFlyout x:Name="MainMenuFlyout" Opening="Flyout_Opening" Closed="Flyout_Closed">
                         <MenuFlyoutItem Text="新しいタブ" Click="NewTabMenu_Click"/>
                         <MenuFlyoutItem Text="ページ内検索" Click="FindMenu_Click"/>
                         <MenuFlyoutItem Text="開発者ツール (F12)" Click="DevToolsMenu_Click"/>

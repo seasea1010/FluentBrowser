@@ -15,6 +15,10 @@ namespace FluentBrowserCef
     bool InitializeCef(HINSTANCE instance);
     void ShutdownCef();
     bool IsCefInitialized();
+    // Live (non-popup) browser count. ShutdownCef waits for it to reach 0:
+    // CefShutdown before every OnBeforeClose is a classic shutdown crash.
+    void BrowserCreated();
+    void BrowserClosed();
     // Registers/creates the static child window that CEF will parent its HWND into.
     HWND CreateHostWindow(HWND parent);
     std::wstring LocalAppDataDir(); // %LOCALAPPDATA%\FluentBrowser

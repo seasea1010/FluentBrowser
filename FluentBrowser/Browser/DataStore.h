@@ -23,5 +23,6 @@ public:
     bool ToggleBookmark(const std::wstring& title, const std::wstring& url); // returns true if now bookmarked
     bool IsBookmarked(const std::wstring& url) const;
 private:
+    void LoadImpl();
     std::wstring FilePath() const;
 };

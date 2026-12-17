@@ -21,7 +21,8 @@ namespace winrt::FluentBrowser::implementation
         // Never swallow silently: a silent exit with no window is undebuggable
         // (that is exactly what happened on first real-device launch).
         auto msg = e.Message();
-        MessageBoxW(nullptr, msg.c_str(), L"FluentBrowser - unhandled exception", MB_OK | MB_ICONERROR);
+        if (!msg.empty())
+            MessageBoxW(nullptr, msg.c_str(), L"FluentBrowser - unhandled exception", MB_OK | MB_ICONERROR);
         e.Handled(true);
     }
     void App::OnLaunched(LaunchActivatedEventArgs const&)
@@ -40,6 +41,14 @@ int __stdcall wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int)
 {
     int subprocess = FluentBrowserCef::HandleSubprocessIfNeeded(instance);
     if (subprocess >= 0) return subprocess;
+    // Single instance: a second process would fight over the same CEF
+    // cache_path/profile and fail initialization.
+    HANDLE mutex = CreateMutexW(nullptr, TRUE, L"FluentBrowser.SingleInstance");
+    if (mutex && GetLastError() == ERROR_ALREADY_EXISTS)
+    {
+        MessageBoxW(nullptr, L"FluentBrowser は既に起動しています。", L"FluentBrowser", MB_OK | MB_ICONINFORMATION);
+        return 0;
+    }
     if (!FluentBrowserCef::InitializeCef(instance))
     {
         MessageBoxW(nullptr,

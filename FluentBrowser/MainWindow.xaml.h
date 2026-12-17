@@ -13,6 +13,8 @@ namespace winrt::FluentBrowser::implementation
         hstring Url;
         hstring Title{ L"新しいタブ" };
         bool Loading = false;
+        hstring PendingUrl; // navigation requested before CEF browser creation finished
+        bool Closing = false;
     };
     struct MainWindow : MainWindowT<MainWindow>
     {
@@ -40,6 +42,11 @@ namespace winrt::FluentBrowser::implementation
         void FindBox_KeyDown(IInspectable const& sender, Microsoft::UI::Xaml::Input::KeyRoutedEventArgs const& args);
         void HistoryList_SelectionChanged(IInspectable const& sender, Microsoft::UI::Xaml::Controls::SelectionChangedEventArgs const& args);
         void BookmarksList_SelectionChanged(IInspectable const& sender, Microsoft::UI::Xaml::Controls::SelectionChangedEventArgs const& args);
+        void Flyout_Opening(IInspectable const& sender, IInspectable const& args);
+        void Flyout_Closed(IInspectable const& sender, IInspectable const& args);
+        void AddressBox_GotFocus(IInspectable const& sender, Microsoft::UI::Xaml::RoutedEventArgs const& args);
+        void AddressBox_LostFocus(IInspectable const& sender, Microsoft::UI::Xaml::RoutedEventArgs const& args);
+        void RootGrid_KeyDown(IInspectable const& sender, Microsoft::UI::Xaml::Input::KeyRoutedEventArgs const& args);
     private:
         HWND WindowHwnd();
         std::shared_ptr<TabState> CreateTab(hstring const& url);
@@ -53,7 +60,13 @@ namespace winrt::FluentBrowser::implementation
         winrt::fire_and_forget ShowSettingsDialog();
         DataStore store_;
         std::vector<std::shared_ptr<TabState>> tabs_;
+        std::vector<std::shared_ptr<TabState>> closingTabs_; // held until OnBeforeClose
+        std::vector<std::wstring> downloadNames_; // row index per download name
         Microsoft::UI::Dispatching::DispatcherQueue dispatcher_{ nullptr };
+        bool cefVisible_ = true;   // false while flyout/dialog covers the CEF rect (airspace)
+        bool loaded_ = false;
+        bool addressFocused_ = false;
+        hstring lastFindText_;
     };
 }
 namespace winrt::FluentBrowser::factory_implementation

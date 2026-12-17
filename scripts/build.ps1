@@ -19,6 +19,18 @@ $Dist = Join-Path $Root "dist\FluentBrowser"
 if (Test-Path $Dist) { Remove-Item $Dist -Recurse -Force }
 New-Item -ItemType Directory -Force $Dist | Out-Null
 Copy-Item "$Out\*" $Dist -Recurse -Force
+# Do not ship debug symbols / import libs.
+Get-ChildItem $Dist -Recurse -Include *.pdb,*.lib,*.exp | Remove-Item -Force
+# VC++ runtime: app and CEF wrapper are /MD, so a clean PC without the
+# Visual C++ Redistributable cannot start the exe. Ship the CRT DLLs.
+$VcRedist = Get-ChildItem "${env:ProgramFiles}\Microsoft Visual Studio\2022\*\VC\Redist\MSVC\*\x64\Microsoft.VC143.CRT" -Directory -ErrorAction SilentlyContinue | Select-Object -First 1
+if (-not $VcRedist) { $VcRedist = Get-ChildItem "${env:ProgramFiles(x86)}\Microsoft Visual Studio\2022\*\VC\Redist\MSVC\*\x64\Microsoft.VC143.CRT" -Directory -ErrorAction SilentlyContinue | Select-Object -First 1 }
+if (-not $VcRedist) { throw "VC143 CRT redist folder not found; cannot ship a portable build." }
+foreach ($f in @("msvcp140.dll","vcruntime140.dll","vcruntime140_1.dll")) {
+    $src = Join-Path $VcRedist.FullName $f
+    if (-not (Test-Path $src)) { throw "VC runtime missing: $src" }
+    Copy-Item $src $Dist -Force
+}
 # CEF runtime. Layout of the binary distribution: DLLs/snapshot bins live in
 # Release\, but icudtl.dat and the .pak files live in Resources\ (NOT Release\).
 # The previous version looked for everything in Release\ and silently skipped
@@ -39,7 +51,7 @@ foreach ($f in @("icudtl.dat","resources.pak","chrome_100_percent.pak","chrome_2
 if (-not (Test-Path (Join-Path $CefRes "locales"))) { throw "CEF locales missing: $CefRes\locales" }
 Copy-Item (Join-Path $CefRes "locales") $Dist -Recurse -Force
 # Verify the portable folder actually contains everything needed to start.
-foreach ($f in @("FluentBrowser.exe","libcef.dll","chrome_elf.dll","icudtl.dat","resources.pak","chrome_100_percent.pak","chrome_200_percent.pak","v8_context_snapshot.bin","Microsoft.UI.Xaml.dll","resources.pri")) {
+foreach ($f in @("FluentBrowser.exe","libcef.dll","chrome_elf.dll","icudtl.dat","resources.pak","chrome_100_percent.pak","chrome_200_percent.pak","snapshot_blob.bin","v8_context_snapshot.bin","Microsoft.UI.Xaml.dll","Microsoft.UI.Xaml.Controls.dll","Microsoft.UI.Xaml.Controls.pri","Microsoft.WindowsAppRuntime.dll","resources.pri","msvcp140.dll","vcruntime140.dll","vcruntime140_1.dll","locales\ja.pak")) {
     if (-not (Test-Path (Join-Path $Dist $f))) { throw "Portable folder is missing $f - refusing to zip a build that cannot start." }
 }
 Write-Host "Portable folder contents:"

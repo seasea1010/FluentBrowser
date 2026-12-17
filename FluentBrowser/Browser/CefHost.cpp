@@ -4,10 +4,12 @@
 #include "include/cef_browser_process_handler.h"
 #include "include/cef_command_line.h"
 #include "include/wrapper/cef_helpers.h"
+#include <atomic>
 
 namespace
 {
     bool g_initialized = false;
+    std::atomic<int> g_browserCount{ 0 };
 
     class SimpleApp : public CefApp, public CefBrowserProcessHandler
     {
@@ -29,6 +31,13 @@ namespace
 
     LRESULT CALLBACK HostWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     {
+        if (msg == WM_SETFOCUS)
+        {
+            // Forward focus to the CEF child so keyboard input reaches the page
+            // after tab switches without requiring a click.
+            if (HWND child = GetWindow(hwnd, GW_CHILD)) SetFocus(child);
+            return 0;
+        }
         return DefWindowProcW(hwnd, msg, wp, lp);
     }
 }
@@ -67,13 +76,22 @@ namespace FluentBrowserCef
         CefString(&settings.log_file) = (dir / L"cef.log").wstring();
         settings.log_severity = LOGSEVERITY_WARNING;
         CefString(&settings.locale) = "ja";
+        // locale only localizes CEF UI; web content needs Accept-Language too.
+        CefString(&settings.accept_language_list) = "ja-JP,ja,en-US,en";
         g_initialized = CefInitialize(mainArgs, settings, app, nullptr);
         return g_initialized;
     }
 
+    void BrowserCreated() { ++g_browserCount; }
+    void BrowserClosed() { --g_browserCount; }
     void ShutdownCef()
     {
-        if (g_initialized) { CefShutdown(); g_initialized = false; }
+        if (!g_initialized) return;
+        // Browsers close asynchronously (multi_threaded_message_loop runs the
+        // CEF UI thread separately); wait briefly for every OnBeforeClose.
+        for (int i = 0; i < 300 && g_browserCount.load() > 0; ++i) Sleep(10);
+        CefShutdown();
+        g_initialized = false;
     }
     bool IsCefInitialized() { return g_initialized; }
 
@@ -88,7 +106,10 @@ namespace FluentBrowserCef
             wc.hInstance = GetModuleHandleW(nullptr);
             wc.lpszClassName = kClass;
             wc.style = CS_HREDRAW | CS_VREDRAW;
-            RegisterClassExW(&wc);
+            wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+            wc.hbrBackground = (HBRUSH)GetStockObject(WHITE_BRUSH);
+            if (!RegisterClassExW(&wc) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS)
+                return nullptr;
             registered = true;
         }
         return CreateWindowExW(0, kClass, L"", WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN | WS_CLIPSIBLINGS,

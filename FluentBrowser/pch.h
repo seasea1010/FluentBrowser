@@ -32,3 +32,4 @@
 #include <memory>
 #include <functional>
 #include <filesystem>
+#include <algorithm>

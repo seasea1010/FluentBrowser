@@ -55,9 +55,15 @@ if (-not (Test-Path $Extracted)) {
 if (-not (Test-Path $Extracted)) { throw "CEF extraction failed: $Extracted not found. Check `$CefVersion against the index page." }
 # Stable alias used by Cef.props
 $Current = Join-Path $Dest "current"
-if (Test-Path $Current) { Remove-Item $Current -Recurse -Force }
+if (Test-Path $Current) {
+    # Delete the junction itself, never recurse into its target
+    # (Windows PowerShell 5.1 Remove-Item -Recurse follows junctions).
+    $item = Get-Item $Current -Force
+    if ($item.LinkType -eq 'Junction') { $item.Delete() } else { Remove-Item $Current -Recurse -Force }
+}
 # Junction avoids copying ~1GB
 cmd /c mklink /J "`"$Current`"" "`"$Extracted`"" | Out-Null
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path $Current)) { throw "Failed to create junction $Current -> $Extracted" }
 # Build libcef_dll_wrapper with CMake (CEF ships CMakeLists.txt at its root)
 # Release only: CI builds the app in Release; Debug wrapper doubled the time for nothing.
 # -DCEF_RUNTIME_LIBRARY_FLAG=/MD: the app builds with /MD (WinUI needs the dynamic
