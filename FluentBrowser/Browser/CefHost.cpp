@@ -31,6 +31,12 @@ namespace
                 command_line->AppendSwitch("disable-sync");
                 command_line->AppendSwitch("disable-background-networking");
                 command_line->AppendSwitch("disable-features=Translate,OptimizationHints,MediaRouter,AutofillServerCommunication");
+                // Thorium-style performance tuning (no Thorium CEF build exists).
+                command_line->AppendSwitch("enable-gpu-rasterization");
+                command_line->AppendSwitch("enable-zero-copy");
+                command_line->AppendSwitch("ignore-gpu-blocklist");
+                command_line->AppendSwitchWithValue("num-raster-threads", "4");
+                command_line->AppendSwitch("enable-features=ParallelDownloading,CanvasOopRasterization,BackForwardCache,ThrottleDisplayNoneAndVisibilityHiddenCrossOriginIframes");
             }
         }
         IMPLEMENT_REFCOUNTING(SimpleApp);
