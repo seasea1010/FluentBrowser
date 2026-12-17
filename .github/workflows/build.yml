@@ -2,9 +2,13 @@ name: Build FluentBrowser
 on:
   push:
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: windows-2022
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Cache CEF + NuGet packages
@@ -13,7 +17,7 @@ jobs:
           path: |
             third_party/cef
             packages
-          key: cef-158.0.7-nuget-v1
+          key: cef-158.0.7-nuget-v2
       - name: Setup NuGet
         uses: NuGet/setup-nuget@v2
       - name: Fetch CEF + build wrapper
