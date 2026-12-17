@@ -62,6 +62,11 @@ Copy-Item (Join-Path $CefRes "locales") $Dist -Recurse -Force
 Get-ChildItem (Join-Path $Dist "locales") -Filter *.pak |
     Where-Object { $_.Name -notin @("ja.pak") } |
     Remove-Item -Force
+# Prune Windows App SDK language folders to Japanese + English fallback
+# (self-contained deployment ships ~80 of them: af-ZA, am-ET, ...).
+Get-ChildItem $Dist -Directory |
+    Where-Object { $_.Name -match '^[a-z]{2,3}(-[A-Za-z]+)+$' -and $_.Name -notin @("ja-JP","en-us","en-US") } |
+    Remove-Item -Recurse -Force
 # WebView2 is referenced only for a header; its loader is unused at runtime.
 Remove-Item (Join-Path $Dist "WebView2Loader.dll") -Force -ErrorAction SilentlyContinue
 # resources.pri: WinUI needs it next to the exe (missing = startup crash in
