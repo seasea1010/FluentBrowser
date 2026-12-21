@@ -49,9 +49,14 @@ namespace
             FILE* f = nullptr;
             if (_wfopen_s(&f, file.c_str(), L"a") == 0 && f)
             {
-                fprintf(f, "exception code=0x%08lX address=%p thread=%lu\n",
+                MEMORY_BASIC_INFORMATION mbi{};
+                char mod[MAX_PATH] = "?";
+                if (VirtualQuery(ep->ExceptionRecord->ExceptionAddress, &mbi, sizeof(mbi)))
+                    GetModuleFileNameA((HMODULE)mbi.AllocationBase, mod, MAX_PATH);
+                fprintf(f, "exception code=0x%08lX address=%p module=%s offset=0x%llX thread=%lu\n",
                     ep->ExceptionRecord->ExceptionCode,
-                    ep->ExceptionRecord->ExceptionAddress,
+                    ep->ExceptionRecord->ExceptionAddress, mod,
+                    (unsigned long long)((char*)ep->ExceptionRecord->ExceptionAddress - (char*)mbi.AllocationBase),
                     GetCurrentThreadId());
                 fclose(f);
             }

@@ -187,7 +187,7 @@ namespace winrt::FluentBrowser::implementation
         // Chrome runtime style: chrome:// internal pages (settings, flags,
         // history...) get real Chrome WebUI handlers and become interactive.
         // Alloy style renders them but clicks/hover do nothing.
-        wi.runtime_style = CEF_RUNTIME_STYLE_CHROME;
+        wi.runtime_style = CEF_RUNTIME_STYLE_ALLOY; // Chrome style crashes on this setup; Alloy worked
         CefBrowserSettings bs;
         if (!CefBrowserHost::CreateBrowser(wi, tab->Client, std::wstring(tab->Url), bs, nullptr, nullptr))
             StatusText().Text(L"ブラウザの作成に失敗しました");

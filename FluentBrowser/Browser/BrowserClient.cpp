@@ -63,7 +63,7 @@ bool BrowserClient::OnBeforePopup(CefRefPtr<CefBrowser>, CefRefPtr<CefFrame>, in
     std::wstring url = target_url.ToWString();
     if (url.rfind(L"chrome://", 0) == 0 || url.rfind(L"devtools://", 0) == 0)
     {
-        windowInfo.runtime_style = CEF_RUNTIME_STYLE_CHROME;
+        windowInfo.runtime_style = CEF_RUNTIME_STYLE_ALLOY;
         return false; // let Chrome manage internal-page popups
     }
     if (callbacks_.OnPopup) callbacks_.OnPopup(url);
