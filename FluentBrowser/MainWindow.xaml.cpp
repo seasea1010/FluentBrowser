@@ -214,7 +214,19 @@ namespace winrt::FluentBrowser::implementation
             if (!t->Host) continue;
             bool active = (t == cur);
             ShowWindow(t->Host, active && cefVisible_ ? SW_SHOW : SW_HIDE);
-            if (active) SetWindowPos(t->Host, HWND_TOP, x, y, (std::max)(wpx, 1), (std::max)(hpx, 1), SWP_NOACTIVATE);
+            if (active)
+            {
+                SetWindowPos(t->Host, HWND_TOP, x, y, (std::max)(wpx, 1), (std::max)(hpx, 1), SWP_NOACTIVATE);
+                // Also fit the CEF child itself (host WM_SIZE covers later
+                // resizes; this covers the just-created browser).
+                if (t->Client && t->Client->Browser())
+                {
+                    HWND bh = t->Client->Browser()->GetHost()->GetWindowHandle();
+                    if (bh) SetWindowPos(bh, nullptr, 0, 0, (std::max)(wpx, 1), (std::max)(hpx, 1),
+                        SWP_NOZORDER | SWP_NOACTIVATE);
+                    t->Client->Browser()->GetHost()->WasResized();
+                }
+            }
         }
     }
 

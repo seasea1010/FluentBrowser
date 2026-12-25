@@ -51,6 +51,20 @@ namespace
 
     LRESULT CALLBACK HostWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     {
+        if (msg == WM_SIZE)
+        {
+            // CEF child must fill the host; without this it stays at its
+            // creation size (800x600) in the top-left corner.
+            if (HWND child = GetWindow(hwnd, GW_CHILD))
+                SetWindowPos(child, nullptr, 0, 0, LOWORD(lp), HIWORD(lp),
+                    SWP_NOZORDER | SWP_NOACTIVATE);
+            return 0;
+        }
+        if (msg == WM_SETFOCUS)
+        {
+            if (HWND child = GetWindow(hwnd, GW_CHILD)) SetFocus(child);
+            return 0;
+        }
         return DefWindowProcW(hwnd, msg, wp, lp);
     }
 }
@@ -89,7 +103,7 @@ namespace FluentBrowserCef
         CefString(&settings.cache_path) = (dir / L"Cache158").wstring();
         CefString(&settings.root_cache_path) = (dir / L"Cache158").wstring();
         CefString(&settings.log_file) = (dir / L"cef.log").wstring();
-        settings.log_severity = LOGSEVERITY_VERBOSE; // temporary: pinpoint startup hang // keep cef.log for crash diagnosis
+        settings.log_severity = LOGSEVERITY_INFO;
         CefString(&settings.locale) = "ja";
         // locale only localizes CEF UI; web content needs Accept-Language too.
         CefString(&settings.accept_language_list) = "ja-JP,ja,en-US,en";
